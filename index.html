@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Habits</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: {
+                            50: '#FAF8F5',
+                            100: '#F3EFE6'
+                        },
+                        stone: {
+                            150: '#EAE6DF',
+                            850: '#2A2927'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="bg-cream-50 text-stone-850 font-sans min-h-screen flex flex-col justify-between antialiased select-none">
+
+    <main class="max-w-md w-full mx-auto px-6 py-12 flex-grow flex flex-col justify-center">
+        
+        <header class="mb-12 flex justify-between items-end px-1">
+            <div>
+                <div id="current-day" class="text-3xl font-light tracking-wide text-stone-850 uppercase"></div>
+            </div>
+            <div class="text-right">
+                <div class="text-[10px] tracking-widest text-stone-400 font-medium uppercase">TOTAL</div>
+                <div id="total-score" class="text-2xl font-light text-stone-850 mt-0.5 font-mono">0 <span class="text-xs text-stone-300">/ 35</span></div>
+            </div>
+        </header>
+
+        <section class="space-y-4">
+            <button onclick="toggleHabit('study')" id="btn-study" class="w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center group">
+                <span class="tracking-wide text-sm font-medium">STUDY</span>
+                <span id="score-study" class="text-xs tracking-wider text-stone-400 font-mono"></span>
+            </button>
+
+            <button onclick="toggleHabit('co_learn')" id="btn-co_learn" class="w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center group">
+                <span class="tracking-wide text-sm font-medium">CO-LEARN</span>
+                <span id="score-co_learn" class="text-xs tracking-wider text-stone-400 font-mono"></span>
+            </button>
+
+            <button onclick="toggleHabit('tidy_up')" id="btn-tidy_up" class="w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center group">
+                <span class="tracking-wide text-sm font-medium">TIDY UP</span>
+                <span id="score-tidy_up" class="text-xs tracking-wider text-stone-400 font-mono"></span>
+            </button>
+
+            <button onclick="toggleHabit('move_30')" id="btn-move_30" class="w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center group">
+                <span class="tracking-wide text-sm font-medium">30-MIN MOVE</span>
+                <span id="score-move_30" class="text-xs tracking-wider text-stone-400 font-mono"></span>
+            </button>
+
+            <button onclick="toggleHabit('sleep_6h')" id="btn-sleep_6h" class="w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center group">
+                <span class="tracking-wide text-sm font-medium">6H+ SLEEP</span>
+                <span id="score-sleep_6h" class="text-xs tracking-wider text-stone-400 font-mono"></span>
+            </button>
+        </section>
+
+        <footer class="mt-12 pt-8 border-t border-stone-150 flex justify-end px-1">
+            <button onclick="resetWeekly()" class="text-[10px] tracking-widest text-stone-400 hover:text-stone-600 uppercase font-medium border border-stone-150 px-2.5 py-1 rounded-md transition-colors">
+                RESET WEEK
+            </button>
+        </footer>
+
+    </main>
+
+    <script>
+        const habits = ['study', 'co_learn', 'tidy_up', 'move_30', 'sleep_6h'];
+        const daysArr = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        
+        let habitState = {
+            lastDate: "",
+            history: {
+                study: [0,0,0,0,0,0,0],
+                co_learn: [0,0,0,0,0,0,0],
+                tidy_up: [0,0,0,0,0,0,0],
+                move_30: [0,0,0,0,0,0,0],
+                sleep_6h: [0,0,0,0,0,0,0]
+            }
+        };
+
+        function init() {
+            const saved = localStorage.getItem('habit_tracker_modern');
+            if (saved) {
+                try { habitState = JSON.parse(saved); } catch(e) {}
+            }
+            checkDateRefresh();
+            updateUI();
+        }
+
+        function checkDateRefresh() {
+            const todayStr = new Date().toDateString();
+            if (habitState.lastDate !== todayStr) {
+                habitState.lastDate = todayStr;
+                save();
+            }
+        }
+
+        function updateUI() {
+            const today = new Date();
+            const currentDayIndex = today.getDay(); 
+            document.getElementById('current-day').innerText = daysArr[currentDayIndex];
+
+            let total = 0;
+
+            habits.forEach(habit => {
+                const historyArr = habitState.history[habit];
+                const currentDayStatus = historyArr[currentDayIndex];
+                const subtotal = historyArr.reduce((a, b) => a + b, 0);
+                total += subtotal;
+
+                const btn = document.getElementById(`btn-${habit}`);
+                const scoreLabel = document.getElementById(`score-${habit}`);
+
+                scoreLabel.innerText = `${subtotal} / 7`;
+
+                if (currentDayStatus === 1) {
+                    btn.className = "w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center bg-stone-850 border-stone-850 text-cream-50";
+                    scoreLabel.className = "text-xs tracking-wider text-stone-400 font-mono";
+                } else {
+                    btn.className = "w-full py-5 px-6 rounded-xl border transition-all duration-200 flex justify-between items-center bg-white border-stone-150 text-stone-850 hover:border-stone-300";
+                    scoreLabel.className = "text-xs tracking-wider text-stone-400 font-mono";
+                }
+            });
+
+            document.getElementById('total-score').innerHTML = `${total} <span class="text-sm text-stone-300">/ 35</span>`;
+        }
+
+        function toggleHabit(habit) {
+            checkDateRefresh();
+            const currentDayIndex = new Date().getDay();
+            habitState.history[habit][currentDayIndex] = habitState.history[habit][currentDayIndex] === 1 ? 0 : 1;
+            save();
+            updateUI();
+        }
+
+        function resetWeekly() {
+            if (confirm('RESET WEEKLY RECORDS?')) {
+                habits.forEach(habit => {
+                    habitState.history[habit] = [0,0,0,0,0,0,0];
+                });
+                save();
+                updateUI();
+            }
+        }
+
+        function save() {
+            localStorage.setItem('habit_tracker_modern', JSON.stringify(habitState));
+        }
+
+        window.addEventListener('focus', () => {
+            checkDateRefresh();
+            updateUI();
+        });
+
+        init();
+    </script>
+</body>
+</html>
